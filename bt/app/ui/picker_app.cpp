@@ -27,6 +27,10 @@ namespace bt::ui {
         wnd_settings{"设置", &is_settings_open} {
 
         app->initial_theme_id = g_settings.theme;
+        // The settings panel uses fixed-width-font widgets; without this the
+        // picker never loads that font (and its merged CJK glyphs), so Chinese
+        // in the settings panel renders as '?'. config_app sets this too.
+        app->load_fixed_font = true;
 #if PLATFORM_WINDOWS
         app->win32_can_resize = false;
         app->win32_center_on_screen = true;
