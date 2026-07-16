@@ -1216,12 +1216,12 @@ terminal window will be hidden.)");
         //w::label("Rules");
         w::sep("规则");
 
-        if(w::button(ICON_MD_ADD " add", w::emphasis::primary)) {
+        if(w::button(ICON_MD_ADD " 添加", w::emphasis::primary)) {
             bi->add_rule(format("rule {}", bi->rules.size()));
         }
 
         w::sl();
-        if(w::button(ICON_MD_DELETE " clear all", w::emphasis::error)) {
+        if(w::button(ICON_MD_DELETE " 全部清除", w::emphasis::error)) {
             bi->rules.clear();
         }
 
