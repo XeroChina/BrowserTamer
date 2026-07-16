@@ -53,6 +53,57 @@ namespace bt {
     }
 
 
+    // Browser Tamer scripts exist to do one thing: given a URL / window title /
+    // process name, decide a match (rule_*) or rewrite the URL (ppl_*). That is
+    // pure string computation - it never needs to touch files, processes or
+    // modules. The blanket luaL_openlibs() however exposes os.execute, io.* and
+    // require, which would turn any rule or pipeline script (run on every URL
+    // match) into arbitrary code execution. So we open only the computational
+    // libraries and neuter the few remaining escape hatches.
+    static void open_safe_libs(lua_State* L) {
+        // Fully safe standard libraries: no host access of any kind.
+        // Library names are given as string literals (stable across Lua 5.x)
+        // rather than the LUA_*LIBNAME macros, which vary by version.
+        static const luaL_Reg safe_libs[] = {
+            {"_G",     luaopen_base},
+            {"table",  luaopen_table},
+            {"string", luaopen_string},
+            {"math",   luaopen_math},
+            {nullptr, nullptr}
+        };
+
+        for(const luaL_Reg* lib = safe_libs; lib->func; lib++) {
+            luaL_requiref(L, lib->name, lib->func, 1);
+            lua_pop(L, 1);  // remove the library table left on the stack
+        }
+
+        // The os library is opened but stripped down: time/date helpers are kept
+        // so time-based routing (e.g. "work browser during office hours") still
+        // works, while everything that can run a command, touch the filesystem,
+        // read the environment or kill the process is removed.
+        luaL_requiref(L, "os", luaopen_os, 1);
+        static const char* os_blocklist[] = {
+            "execute", "remove", "rename", "exit", "getenv", "tmpname", "setlocale", nullptr
+        };
+        for(const char** name = os_blocklist; *name; name++) {
+            lua_pushnil(L);
+            lua_setfield(L, -2, *name);  // os.<name> = nil
+        }
+        lua_pop(L, 1);  // remove the os table left on the stack
+        // Note: io, package/require and debug are deliberately NOT opened.
+
+        // The base library still exposes primitives that can compile and run a
+        // string or file as code. Remove them so a script cannot re-enter a more
+        // privileged state (e.g. load("os.execute('...')") reaching a fresh os).
+        static const char* base_blocklist[] = {
+            "dofile", "loadfile", "load", "loadstring", "require", nullptr
+        };
+        for(const char** name = base_blocklist; *name; name++) {
+            lua_pushnil(L);
+            lua_setglobal(L, *name);
+        }
+    }
+
     void script_site::reload() {
         error.clear();
         print_buffer.clear();
@@ -64,7 +115,7 @@ namespace bt {
         }
 
         L = luaL_newstate();
-        luaL_openlibs(L);
+        open_safe_libs(L);
 
         // Register the custom print function
         lua_pushlightuserdata(L, this);

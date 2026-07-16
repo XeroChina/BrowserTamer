@@ -1,5 +1,6 @@
 #include "browser.h"
 #include "match_rule.h"
+#include "url_guard.h"
 #include <filesystem>
 #include <algorithm>
 #include "str.h"
@@ -247,10 +248,24 @@ namespace bt {
 
     void browser_instance::launch(click_payload up) const {
         string url = up.url;
+
+        // Safety gate: this URL is about to be embedded in a browser command line.
+        // Reject anything that could inject extra command-line switches (raw spaces,
+        // quotes) or a non-web scheme before it can reach CreateProcess.
+        string reject_reason;
+        if(!url_guard::is_safe_to_launch(url, reject_reason)) {
+#if PLATFORM_WINDOWS
+            win32::user::message_box("Browser Tamer blocked a URL",
+                format("Refused to open a potentially unsafe URL.\r\nReason: {}", reject_reason));
+#endif
+            return;
+        }
+
         string arg = launch_arg;
 
         if(arg.empty()) {
-            arg = url;
+            // No template: quote the URL so it is always a single argument.
+            arg = "\"" + url + "\"";
         } else {
             size_t pos = arg.find(URL_ARG_NAME);
             if(pos != string::npos) {

@@ -2,6 +2,8 @@
 #include <map>
 #include <set>
 #include "url.h"
+#include "../url_guard.h"
+#include "../url_guard.h"
 
 using namespace std;
 using namespace grey::common;
@@ -49,7 +51,15 @@ namespace bt::pipeline {
         map<string, string>::const_iterator it_loc;
         if((code == 301 || code == 302) && (it_loc = headers.find(LocationHeaderName)) != headers.end()) {
             string new_url = it_loc->second;
-            up.url = new_url;
+
+            // The Location header is fully controlled by the (remote) shortener
+            // service. Only accept it if it is itself a safe, web URL - otherwise
+            // a shortener could redirect to an injection payload or a non-web
+            // scheme. On rejection we keep the original short URL untouched.
+            string reject_reason;
+            if(url_guard::is_safe_to_launch(new_url, reject_reason)) {
+                up.url = new_url;
+            }
         }
     }
 
