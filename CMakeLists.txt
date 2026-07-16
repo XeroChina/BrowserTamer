@@ -7,6 +7,9 @@ project ("BrowserTamer")
 add_compile_definitions(UNICODE)    # required for WIN32 API to use correct versions
 if(WIN32)
     add_compile_definitions(NOMINMAX)   # Windows SDK overrides those
+    if(MSVC)
+        add_compile_options("/utf-8")
+    endif()
     #add_compile_definitions(WIN32_LEAN_AND_MEAN)
 
     # statically link MSVC runtime in thrift to being fully self-contained.
