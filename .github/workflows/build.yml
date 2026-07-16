@@ -7,7 +7,7 @@ env:
 on:
   push:
     branches:
-      - master
+      - main
       - xplat/linux
     tags:
       - 'v*'              # release only when pushing a version tag
@@ -18,6 +18,11 @@ on:
         required: false
         default: false
         type: boolean
+      release_tag:
+        description: 'Tag for the release (e.g. v5.7). Leave empty to use version from release-notes.md'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   build:
@@ -182,8 +187,6 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     permissions:
       contents: write
-    environment:
-      name: release
 
     steps:
 
@@ -198,7 +201,11 @@ jobs:
 
       - name: 🔢 set version environment variable
         run: |
-          echo "VERSION=$(cat win/version.txt | xargs)" >> "$GITHUB_ENV"
+          if [ -n "${{ inputs.release_tag }}" ]; then
+            echo "VERSION=$(echo '${{ inputs.release_tag }}' | xargs)" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=$(cat version.txt | xargs)" >> "$GITHUB_ENV"
+          fi
 
       - name: 🔢 prep release notes / artifacts
         run: |
@@ -219,7 +226,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION }}
-          token: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           name: ${{ env.VERSION }}
           files: |
             bt.zip
