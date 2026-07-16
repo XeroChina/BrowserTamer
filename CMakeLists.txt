@@ -35,7 +35,8 @@ if(WIN32)
     endif()
 
     if(MSVC AND CMAKE_BUILD_TYPE MATCHES Release)
-        add_link_options("/OPT:REF")
+        add_compile_options("/O1" "/GL" "/Gw" "/Gy")
+        add_link_options("/OPT:REF" "/OPT:ICF" "/LTCG")
     endif()
 endif()
 
