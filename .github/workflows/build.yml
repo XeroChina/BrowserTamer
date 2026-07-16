@@ -5,10 +5,10 @@ env:
   VCPKG_HASH: 5d35de2ee8b13d0bcec328153605638a74fbbf84
 
 on:
+  # Automatic build on plain pushes is disabled to avoid running CI on every
+  # commit. Builds now run only when a version tag is pushed, or manually via
+  # the "Run workflow" button (workflow_dispatch) below.
   push:
-    branches:
-      - main
-      - xplat/linux
     tags:
       - 'v*'              # release only when pushing a version tag
   workflow_dispatch:
