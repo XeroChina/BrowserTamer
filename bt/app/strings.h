@@ -2,28 +2,28 @@
 #include <string>
 
 namespace bt::strings {
-    const std::string PipelineDebugger{"Pipeline debugger"};
-    const std::string ChromiumBased{"Chromium based"};
-    const std::string GeckoBased{"Gecko based"};
+    const std::string PipelineDebugger{"管道调试器"};
+    const std::string ChromiumBased{"基于 Chromium"};
+    const std::string GeckoBased{"基于 Gecko"};
 
-    const std::string ProfileMoveUpTooltip{"Move left (affects the picker)"};
-    const std::string ProfileMoveDownTooltip{"Move right (affects the picker)"};
-    const std::string ProfileTestLink{"test by opening a link as an app"};
+    const std::string ProfileMoveUpTooltip{"左移（影响选择器）"};
+    const std::string ProfileMoveDownTooltip{"右移（影响选择器）"};
+    const std::string ProfileTestLink{"以应用模式打开链接进行测试"};
 
-    const std::string MenuTools{"Tools"};
-    const std::string ScriptEditor{"Script editor"};
+    const std::string MenuTools{"工具"};
+    const std::string ScriptEditor{"脚本编辑器"};
 
-    const std::string OnlineHelpTooltip{"online help"};
+    const std::string OnlineHelpTooltip{"在线帮助"};
 
-    const std::string LuaScript{"Lua script"};
-    const std::string LuaScriptTooltip{"function name to execute"};
-    const std::string RuleIsARegex{"Rule is a Regular Expression (advanced)"};
-    const std::string RulePickProcessName{"List currently running processes"};
+    const std::string LuaScript{"Lua 脚本"};
+    const std::string LuaScriptTooltip{"要执行的函数名"};
+    const std::string RuleIsARegex{"规则为正则表达式（高级）"};
+    const std::string RulePickProcessName{"列出当前运行的进程"};
 
-    const std::string PickerUrlTooltip{"Editable before opening"};
+    const std::string PickerUrlTooltip{"打开前可编辑"};
 
-    const std::string BrowserMoveUpTooltip{"Move up (affects the picker)"};
-    const std::string BrowserMoveDownTooltip{"Move down (affects the picker)"};
-    const std::string BrowserOpenInstallationFolderTooltip{"Open installation folder in Explorer."};
-    const std::string BrowserOpenUserDataFolderTooltip{"Open application data folder in Explorer."};
+    const std::string BrowserMoveUpTooltip{"上移（影响选择器）"};
+    const std::string BrowserMoveDownTooltip{"下移（影响选择器）"};
+    const std::string BrowserOpenInstallationFolderTooltip{"在资源管理器中打开安装文件夹。"};
+    const std::string BrowserOpenUserDataFolderTooltip{"在资源管理器中打开应用数据文件夹。"};
 }

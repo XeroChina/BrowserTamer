@@ -32,8 +32,8 @@ namespace bt::ui {
     config_app::config_app() :
         title{string{APP_LONG_NAME} + " " + APP_VERSION},
         wnd_config{title, &is_open},
-        wnd_health_dash{"Health"},
-        wnd_subs{"Substitutions", &show_subs},
+        wnd_health_dash{"运行状态"},
+        wnd_subs{"字符串替换", &show_subs},
         wnd_scripting{strings::ScriptEditor, &show_scripting},
         wnd_pv{strings::PipelineDebugger, &pv_show} {
 
@@ -180,28 +180,28 @@ namespace bt::ui {
 
         if(w::menu_bar menu; menu) {
 
-            if(w::menu m_file{"File"}; m_file) {
-                if(w::mi("Save configuration", true, ICON_MD_SAVE)) {
+            if(w::menu m_file{"文件"}; m_file) {
+                if(w::mi("保存配置", true, ICON_MD_SAVE)) {
                     g_settings.commit();
-                    w::notify_info("Configuration saved.");
+                    w::notify_info("配置已保存。");
                 }
-                if(w::mi("Add custom browser", true, ICON_MD_ADD_CIRCLE)) {
+                if(w::mi("添加自定义浏览器", true, ICON_MD_ADD_CIRCLE)) {
                     add_custom_browser_by_asking();
                 }
 
-                if(w::mi("Open configuration directory", true, ICON_MD_FOLDER_OPEN)) {
+                if(w::mi("打开配置目录", true, ICON_MD_FOLDER_OPEN)) {
                     os::shell_open(grey::common::fss::get_config_dir(APP_SHORT_NAME));
                 }
 
                 w::sep();
-                if(w::mi("Exit", true, ICON_MD_LOGOUT)) {
+                if(w::mi("退出", true, ICON_MD_LOGOUT)) {
                     is_open = false;
                 }
             }
 
             if(w::menu m_tools{strings::MenuTools}; m_tools) {
 #if PLATFORM_WINDOWS
-                if(w::mi("Open Windows Defaults", true, ICON_MD_PSYCHOLOGY)) {
+                if(w::mi("打开 Windows 默认应用设置", true, ICON_MD_PSYCHOLOGY)) {
                     win32::shell::open_default_apps();
                 }
 #endif
@@ -211,19 +211,19 @@ namespace bt::ui {
                 if(w::mi(strings::ScriptEditor, true, ICON_MD_CODE)) {
                     show_scripting = !show_scripting;
                 }
-                if(w::menu m{"Troubleshooting", true}; m) {
-                    if(w::mi("Re-register custom protocol")) {
+                if(w::menu m{"故障排查", true}; m) {
+                    if(w::mi("重新注册自定义协议")) {
                         bt::setup::register_browser();
-                        w::notify_info("Custom prototol re-registered");
+                        w::notify_info("自定义协议已重新注册");
                     }
 #if PLATFORM_WINDOWS
-                    if(w::mi("Copy custom protocol")) {
+                    if(w::mi("复制自定义协议路径")) {
                         win32::os::set_clipboard_text(format("Computer\\HKEY_CURRENT_USER\\{}", bt::setup::get_custom_proto_reg_path()));
-                        w::notify_info("Registry path copied to clipboard.");
+                        w::notify_info("注册表路径已复制到剪贴板。");
                     }
-                    if(w::mi("Copy browser registration")) {
+                    if(w::mi("复制浏览器注册路径")) {
                         win32::os::set_clipboard_text(format("Computer\\HKEY_CURRENT_USER\\{}", bt::setup::get_browser_registration_reg_path()));
-                        w::notify_info("Registry path copied to clipboard.");
+                        w::notify_info("注册表路径已复制到剪贴板。");
                     }
 #endif
                     //if(w::mi("Crash now!")) {
@@ -232,26 +232,26 @@ namespace bt::ui {
                     //    *crash = 0;  // This will crash immediately
                     //}
                 }
-                if(w::mi("Re-check health", true, ICON_MD_MEDICAL_SERVICES)) {
+                if(w::mi("重新检查运行状态", true, ICON_MD_MEDICAL_SERVICES)) {
                     check_health();
-                    w::notify_info("Health check finished");
+                    w::notify_info("运行状态检查完成");
                 }
-                w::sep("Discovery");
-                if(w::mi("Rediscover", true, ICON_MD_REFRESH)) {
+                w::sep("浏览器发现");
+                if(w::mi("重新扫描浏览器", true, ICON_MD_REFRESH)) {
                     rediscover_browsers();
                 }
-                w::small_checkbox("Discover classic Firefox profiles", g_settings.firefox_classic_profiles);
-                w::small_checkbox("Discover Firefox containers", g_settings.firefox_containers);
+                w::small_checkbox("扫描经典版 Firefox 配置文件", g_settings.firefox_classic_profiles);
+                w::small_checkbox("扫描 Firefox 容器", g_settings.firefox_containers);
 
             }
 
-            if(w::menu m{"General"}; m) {
-                w::small_checkbox("Write clicks to hit_log.csv", g_settings.log_rule_hits);
+            if(w::menu m{"常规"}; m) {
+                w::small_checkbox("将点击记录写入 hit_log.csv", g_settings.log_rule_hits);
 
-                if(w::menu m_toast{"Toast", true, ICON_MD_NOTIFICATIONS}; m_toast) {
-                    w::small_checkbox("Show on link open", g_settings.toast_on_open);
-                    w::slider(g_settings.toast_visible_secs, 0, 30, "stays visible (seconds)");
-                    w::slider(g_settings.toast_border_width, 0, 6, "border width");
+                if(w::menu m_toast{"通知气泡", true, ICON_MD_NOTIFICATIONS}; m_toast) {
+                    w::small_checkbox("打开链接时显示", g_settings.toast_on_open);
+                    w::slider(g_settings.toast_visible_secs, 0, 30, "显示时长（秒）");
+                    w::slider(g_settings.toast_border_width, 0, 6, "边框宽度");
                 }
 
                 w::mi_themes([this](const string& theme_id) {
@@ -260,53 +260,53 @@ namespace bt::ui {
                 });
             }
 
-            if(w::menu m{"Picker"}; m) {
-                w::small_checkbox("Close on focus loss", g_settings.picker_close_on_focus_loss);
-                w::small_checkbox("Always on top", g_settings.picker_always_on_top);
+            if(w::menu m{"选择器"}; m) {
+                w::small_checkbox("失去焦点时关闭", g_settings.picker_close_on_focus_loss);
+                w::small_checkbox("总在最前", g_settings.picker_always_on_top);
 
-                w::sep("Manual invocation");
-                w::small_checkbox("Ctrl + Shift + Left Click", g_settings.picker_on_key_cs);
-                w::small_checkbox("Ctrl + Alt    + Left Click", g_settings.picker_on_key_ca);
-                w::small_checkbox("Alt  + Shift + Left Click", g_settings.picker_on_key_as);
-                w::small_checkbox("CAPS LOCKS", g_settings.picker_on_key_cl);
+                w::sep("手动触发");
+                w::small_checkbox("Ctrl + Shift + 左键单击", g_settings.picker_on_key_cs);
+                w::small_checkbox("Ctrl + Alt    + 左键单击", g_settings.picker_on_key_ca);
+                w::small_checkbox("Alt  + Shift + 左键单击", g_settings.picker_on_key_as);
+                w::small_checkbox("大写锁定 (CAPS LOCK)", g_settings.picker_on_key_cl);
 
-                w::sep("Automatic invocation");
-                w::small_checkbox("Always", g_settings.picker_always);
+                w::sep("自动触发");
+                w::small_checkbox("总是显示", g_settings.picker_always);
                 if(!g_settings.picker_always) {
-                    w::small_checkbox("On conflict", g_settings.picker_on_conflict);
-                    w::small_checkbox("On no rule", g_settings.picker_on_no_rule);
+                    w::small_checkbox("规则冲突时", g_settings.picker_on_conflict);
+                    w::small_checkbox("无匹配规则时", g_settings.picker_on_no_rule);
                 }
             }
 
-            if(w::menu m{"Pipeline"}; m) {
-                if(w::small_checkbox("Unwrap Office 365 links", g_settings.pipeline_unwrap_o365)) {
+            if(w::menu m{"链接处理"}; m) {
+                if(w::small_checkbox("还原 Office 365 链接", g_settings.pipeline_unwrap_o365)) {
                     g_pipeline.load();
                 }
-                if(w::small_checkbox("Unshorten links", g_settings.pipeline_unshorten)) {
+                if(w::small_checkbox("展开短链接", g_settings.pipeline_unshorten)) {
                     g_pipeline.load();
                 }
-                if(w::small_checkbox("Substitute substrings", g_settings.pipeline_substitute)) {
+                if(w::small_checkbox("替换字符串", g_settings.pipeline_substitute)) {
                     g_pipeline.load();
                 }
-                if(w::small_checkbox("Scripting", g_settings.pipeline_script)) {
+                if(w::small_checkbox("脚本处理", g_settings.pipeline_script)) {
                     g_pipeline.load();
                 }
                 w::sep();
-                if(w::mi("Substitutions...", true, ICON_MD_FIND_REPLACE)) {
+                if(w::mi("字符串替换规则...", true, ICON_MD_FIND_REPLACE)) {
                     show_subs = !show_subs;
                 }
             }
 
-            if(w::menu m{"Help"}; m) {
-                if(w::mi("All Releases", true, ICON_MD_OPEN_IN_NEW)) {
+            if(w::menu m{"帮助"}; m) {
+                if(w::mi("所有版本", true, ICON_MD_OPEN_IN_NEW)) {
                     url_opener::open(APP_GITHUB_RELEASES_URL);
                 }
-                if(w::mi("Documentation", true, ICON_MD_OPEN_IN_NEW)) {
+                if(w::mi("使用文档", true, ICON_MD_OPEN_IN_NEW)) {
                     url_opener::open(APP_DOCS_URL);
                 }
 
 #if _DEBUG
-                if(w::mi("ImGui demo", true)) {
+                if(w::mi("ImGui 演示", true)) {
                     show_demo = !show_demo;
                 }
 #endif
@@ -317,7 +317,7 @@ namespace bt::ui {
                 {
                     float offset = 100 * app->scale;
                     w::label("FPS"); w::sl(offset); w::label(si_fps);
-                    w::label("Scale"); w::sl(offset); w::label(si_scale);
+                    w::label("缩放"); w::sl(offset); w::label(si_scale);
                     w::label("DPI"); w::sl(offset); w::label(si_dpi);
                 }
             }
@@ -327,7 +327,7 @@ namespace bt::ui {
     void config_app::startup_health_warning() {
         if(health_failed > 0) {
 
-            string title = "Health warning";
+            string title = "健康警告";
 
             if (!startup_health_opened) {
                 ImGui::OpenPopup(title.c_str());
@@ -338,9 +338,9 @@ namespace bt::ui {
             ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
             if (ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                 string msg = format(
-                    "There are {} issues preventing " APP_SHORT_NAME " from working properly.", health_failed);
+                    "有 {} 个问题导致 " APP_SHORT_NAME " 无法正常工作。", health_failed);
 
-                if (w::button("Close", w::emphasis::error)) {
+                if (w::button("关闭", w::emphasis::error)) {
                     ImGui::CloseCurrentPopup();
                     startup_health_warned = true;
                 }
@@ -358,7 +358,7 @@ namespace bt::ui {
 
         bool recompute{false};
 
-        if(w::button(ICON_MD_ADD " add", w::emphasis::primary)) {
+        if(w::button(ICON_MD_ADD " 添加", w::emphasis::primary)) {
             g_settings.pipeline_substitutions.push_back("");
             g_pipeline.load();
             recompute = true;
@@ -367,13 +367,13 @@ namespace bt::ui {
         w::sl(); ww::help_link("url-proc.html#substitutions");
 
         // testing stuff
-        w::sep("Test");
+        w::sep("测试");
         if(w::input(url_subs_in, ICON_MD_LOGIN)) recompute = true;
-        w::tt("Input a value to test substitutions.");
+        w::tt("输入一个值来测试替换规则。");
         if(w::input(url_subs_up.url, ICON_MD_LOGOUT, true, 0, true)) recompute = true;
-        w::tt("Substitution result are populated here.");
+        w::tt("替换结果显示在这里。");
 
-        w::sep("Substitutions");
+        w::sep("替换规则");
         // scrollable container of subs
         w::container scr{"scr"};
         scr.border();
@@ -452,25 +452,25 @@ namespace bt::ui {
             w::combo("##fn", g_script.bt_function_names, script_fn_selected, 250);
             string func_name = g_script.bt_function_names.empty() ? "" : g_script.bt_function_names[script_fn_selected];
             bool is_ppl = func_name.starts_with(LuaPipelinePrefix);
-            w::tt("function to execute");
+            w::tt("要执行的函数");
 
             w::sl();
             bool do_run = w::button(ICON_MD_PLAY_ARROW, w::emphasis::primary);
-            w::tt("save and run");
+            w::tt("保存并运行");
             w::sl();
-            bool do_save = w::button(ICON_MD_SAVE " save");
-            w::tt("save only");
+            bool do_save = w::button(ICON_MD_SAVE " 保存");
+            w::tt("仅保存");
             w::sl();
             w::hyperlink("?", "https://www.aloneguid.uk/projects/bt/#scripting");
 
             if(do_run || do_save) {
                 g_script.set_code(script_editor.get_text());
                 g_pipeline.load();
-                script_terminal += "Code saved.\n";
+                script_terminal += "代码已保存。\n";
 
                 if(do_run && g_script.get_error().empty()) {
                     // test it
-                    script_terminal += format("{}\nExecuting '{}'...\n", datetime::to_iso_8601(), func_name);
+                    script_terminal += format("{}\n正在执行 '{}'...\n", datetime::to_iso_8601(), func_name);
 
                     click_payload up;
                     up.url = g_settings.pv_last_url;
@@ -480,19 +480,19 @@ namespace bt::ui {
                     if(is_ppl) {
                         string out_url = g_script.call_ppl(up, func_name);
                         script_terminal += g_script.print_buffer;
-                        script_terminal += format("result: {}\n------------\n", out_url);
+                        script_terminal += format("结果: {}\n------------\n", out_url);
                     } else {
 
                         g_pipeline.process(up);
                         if(up.url != g_settings.pv_last_url) {
-                            script_terminal += format("pipeline changed URL to '{}'\n", up.url);
+                            script_terminal += format("流水线已将 URL 改为 '{}'\n", up.url);
                         }
 
                         g_script.print_buffer.clear();
                         bool matched = g_script.call_rule(up, func_name);
                         script_terminal += g_script.print_buffer;
 
-                        script_terminal += format("rule match: {}\n------------\n", matched);
+                        script_terminal += format("规则匹配: {}\n------------\n", matched);
                     }
                 }
             }
@@ -501,23 +501,23 @@ namespace bt::ui {
             if(!func_name.empty()) {
                 w::input(g_settings.pv_last_url, ICON_MD_LINK " URL", true);
                 if(!is_ppl) {
-                    w::input(g_settings.pv_last_wt, ICON_MD_WINDOW " window", true);
-                    w::input(g_settings.pv_last_pn, ICON_MD_MEMORY " process", true);
+                    w::input(g_settings.pv_last_wt, ICON_MD_WINDOW " 窗口", true);
+                    w::input(g_settings.pv_last_pn, ICON_MD_MEMORY " 进程", true);
                 }
             }
 
             script_editor.render();
         }
 
-        w::sep("Terminal");
+        w::sep("终端");
         {
             if(w::button(ICON_MD_CLEAR_ALL, w::emphasis::error)) {
                 script_terminal.clear();
             }
-            w::tt("clear");
+            w::tt("清空");
             w::sl();
             w::icon_checkbox(ICON_MD_ARROW_DOWNWARD, script_terminal_autoscroll);
-            w::tt("auto-scroll");
+            w::tt("自动滚动");
             w::input_ml("##script_terminal", script_terminal, -FLT_MIN, script_terminal_autoscroll);
         }
     }
@@ -526,20 +526,20 @@ namespace bt::ui {
         w::guard gw{wnd_pv};
 
         bool i0 = w::input(g_settings.pv_last_url, ICON_MD_LINK " URL");
-        bool i1 = w::input(g_settings.pv_last_wt, ICON_MD_WINDOW " window", true, 300.0f * app->scale);
+        bool i1 = w::input(g_settings.pv_last_wt, ICON_MD_WINDOW " 窗口", true, 300.0f * app->scale);
         w::sl();
-        bool i2 = w::input(g_settings.pv_last_pn, ICON_MD_MEMORY " process", true, 150.0f * app->scale);
+        bool i2 = w::input(g_settings.pv_last_pn, ICON_MD_MEMORY " 进程", true, 150.0f * app->scale);
 
-        if(w::button(ICON_MD_CLEAR_ALL " clear", w::emphasis::error)) {
+        if(w::button(ICON_MD_CLEAR_ALL " 清空", w::emphasis::error)) {
             g_settings.pv_last_url = g_settings.pv_last_wt = g_settings.pv_last_pn = "";
         }
 
         w::sl();
-        bool refresh = w::button("refresh") || pv_pipeline_steps.size() != g_pipeline.get_steps().size();
-        w::tt("Refresh calculations");
+        bool refresh = w::button("刷新") || pv_pipeline_steps.size() != g_pipeline.get_steps().size();
+        w::tt("重新计算");
 
         w::sl();
-        w::checkbox("matching only", pv_only_matching);
+        w::checkbox("仅显示匹配项", pv_only_matching);
 
         if(pv_pipeline_steps.empty() || refresh || i0 || i1 || i2) {
             pv_cp.clear();
@@ -553,7 +553,7 @@ namespace bt::ui {
         // do it continuously
         recalculate_test_url_matches(pv_cp);
 
-        if(w::table pv{"pv", {"Key", "Value"}, .0f, .0f, true}; pv) {
+        if(w::table pv{"pv", {"键", "值"}, .0f, .0f, true}; pv) {
             // input row
             pv.begin_row();
             w::label("URL");
@@ -564,7 +564,7 @@ namespace bt::ui {
             if(!pv_pipeline_steps.empty()) {
                 pv.begin_row();
                 {
-                    w::tree_node node_pipeline{"Pipeline", true, false, true};
+                    w::tree_node node_pipeline{"流水线", true, false, true};
                     pv.next_column();
                     w::label(" ");
                     if(node_pipeline) {
@@ -576,10 +576,10 @@ namespace bt::ui {
                                 pv.next_column();
                                 if(s.before.url == s.after.url) {
                                     w::label(ICON_MD_BRIGHTNESS_1);
-                                    w::tt("no change");
+                                    w::tt("无变化");
                                 } else {
                                     w::label(ICON_MD_ADJUST, w::emphasis::primary);
-                                    w::tt("URL was modified");
+                                    w::tt("URL 已被修改");
                                 }
                                 w::sl();
                                 w::label(s.after.url);
@@ -591,7 +591,7 @@ namespace bt::ui {
 
             // browsers
             pv.begin_row();
-            if(w::tree_node node_browsers{"Browsers", true, false, true}; node_browsers) {
+            if(w::tree_node node_browsers{"浏览器", true, false, true}; node_browsers) {
                 for(auto b : g_settings.browsers) {
                     if(pv_only_matching && !b->ui_test_url_matches) continue;
 
@@ -606,9 +606,9 @@ namespace bt::ui {
                             w::tree_node node_profile(i->name, true, false, true, emp);
                             pv.next_column();
                             if(i->rules.empty()) {
-                                w::label("no rules", 0, false);
+                                w::label("无规则", 0, false);
                             } else {
-                                w::label(format("{} rule(s)", i->rules.size()), 0, false);
+                                w::label(format("{} 条规则", i->rules.size()), 0, false);
                             }
 
                             // rules
@@ -699,12 +699,12 @@ namespace bt::ui {
                 w::label(ICON_MD_CHECK, w::emphasis::primary);
                 w::tt(hc.name);
             } else {
-                if(w::button("issue", is_odd ? w::emphasis::error : w::emphasis::none, true, true)) {
+                if(w::button("问题", is_odd ? w::emphasis::error : w::emphasis::none, true, true)) {
                     hc.fix();
                     recheck = true;
                 }
                 if(w::is_hovered()) w::mouse_cursor(w::mouse_cursor_type::hand);
-                w::tt(format("{}\n{}\n{}\n\nPress here to {}.",
+                w::tt(format("{}\n{}\n{}\n\n点击这里以{}。",
                     hc.name, hc.description, hc.error_message, hc.fix_description));
             }
         }
@@ -725,22 +725,22 @@ namespace bt::ui {
         w::label("|", 0, false);
         w::sl();
         w::label(format("{} {}", ICON_MD_WEB, g_settings.browsers.size()), 0, false);
-        w::tt("Browser count");
+        w::tt("浏览器数量");
 
         w::sl();
         w::label(format("{} {}", ICON_MD_PERSON, ipc), 0, false);
-        w::tt("Profile count");
+        w::tt("配置文件数量");
 
         w::sl();
         w::label(format("{} {}", ICON_MD_RULE, irc), 0, false);
-        w::tt("Configured rule count");
+        w::tt("已配置规则数量");
 
         w::sl();
         w::label("|", 0, false);
 
         w::sl();
         w::label(ICON_MD_COFFEE, 0, false);
-        w::tt("Support this app, buy me a coffee!");
+        w::tt("支持这个应用，请我喝杯咖啡！");
         if(w::is_hovered()) {
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         }
@@ -753,13 +753,13 @@ namespace bt::ui {
             const auto dbr = browser::get_default(g_settings.browsers, g_settings.default_profile);
             w::sl(); w::label(ICON_MD_LAPTOP, 0, false);
             w::sl(); w::label(dbr->b->name, 0, false);
-            w::tt("Default browser");
+            w::tt("默认浏览器");
 
             if(dbr->b->is_autodiscovered) {
                 w::sl(); w::label("|", 0, false);
                 w::sl(); w::label(ICON_MD_TAB, 0, false);
                 w::sl(); w::label(dbr->name, 0, false);
-                w::tt("Default profile");
+                w::tt("默认配置文件");
             }
         }
     }
@@ -769,13 +769,13 @@ namespace bt::ui {
             w::label("");
 
         w::label(string(90, ' ')); w::sl();
-        w::label("Currently there are no browsers registered.", w::emphasis::primary);
+        w::label("当前还没有注册任何浏览器。", w::emphasis::primary);
 
         w::label(string(70, ' ')); w::sl();
-        w::label("Press the button below to scan your system for installed browsers.");
+        w::label("点击下方按钮，扫描系统中已安装的浏览器。");
         w::label("");
         w::label(string(100, ' ')); w::sl();
-        if(w::button("discover system browsers", w::emphasis::error)) {
+        if(w::button("扫描系统浏览器", w::emphasis::error)) {
             rediscover_browsers();
         }
     }
@@ -787,15 +787,15 @@ namespace bt::ui {
             if(w::button(ICON_MD_ADD_CIRCLE " Add", w::emphasis::primary)) {
                 add_custom_browser_by_asking();
             }
-            w::tt("Add custom browser definition");
+            w::tt("添加自定义浏览器");
             w::sl();
             if(w::button(ICON_MD_REFRESH)) {
                 rediscover_browsers();
             }
-            w::tt("Rediscover system browsers");
+            w::tt("重新扫描系统浏览器");
             w::sl();
             w::icon_checkbox(ICON_MD_VISIBILITY, g_settings.browsers_show_hidden);
-            w::tt("Show hidden browsers");
+            w::tt("显示隐藏的浏览器");
 
             for(int i = 0; i < g_settings.browsers.size(); i++) {
                 auto br = g_settings.browsers[i];
@@ -862,7 +862,7 @@ namespace bt::ui {
             if(b->instances.size() > 0) {
                 if(b->is_autodiscovered) {
                     w::label(format("{} {}", ICON_MD_FACE, b->instances.size()), 0, false);
-                    w::tt(str::humanise(b->instances.size(), "profile", "profiles"));
+                    w::tt(str::humanise(b->instances.size(), "个配置文件", "个配置文件"));
                     //i_where->is_enabled = false;
 
                     if(b->engine == bt::browser_engine::chromium) {
@@ -876,30 +876,30 @@ namespace bt::ui {
                     }
                 } else {
                     w::label(ICON_MD_SUPPORT_AGENT, 0, false);
-                    w::tt("User-defined");
+                    w::tt("用户自定义");
                 }
 
                 if(b->get_supports_frameless_windows()) {
                     w::sl();
                     w::label(ICON_MD_TAB_UNSELECTED, 0, false);
-                    w::tt("Supports frameless windows");
+                    w::tt("支持无边框窗口");
                 }
 
                 if(b->is_hidden) {
                     w::sl();
                     w::label(ICON_MD_VISIBILITY_OFF, 0, false);
-                    w::tt("Hidden");
+                    w::tt("已隐藏");
                 }
 
                 if(b->contains_profile_id(g_settings.default_profile)) {
                     w::sl();
                     w::label(ICON_MD_FAVORITE, w::emphasis::primary);
-                    w::tt("Default browser");
+                    w::tt("默认浏览器");
                 }
 
             } else {
                 w::label(ICON_MD_FACE, 0, false);
-                w::tt("no profiles");
+                w::tt("无配置文件");
             }
 
             w::spc();
@@ -924,7 +924,7 @@ namespace bt::ui {
 
         // hide/show button rendered as a button due to wrong looks if rendered as a checkbox
         w::sl();
-        w::icon_checkbox(ICON_MD_VISIBILITY, b->is_hidden, true, "Show in browser list and picker");
+        w::icon_checkbox(ICON_MD_VISIBILITY, b->is_hidden, true, "在浏览器列表和选择器中显示");
 
         bool can_move_up = b->id != (*g_settings.browsers.begin())->id;
         bool can_move_down = b->id != (*g_settings.browsers.rbegin())->id;
@@ -975,27 +975,27 @@ namespace bt::ui {
                     // todo
                     // os::shell_open(b->open_cmd, "-P");
                 }
-                w::tt("open Firefox Profile Manager (-P flag)");
+                w::tt("打开 Firefox 配置文件管理器 (-P 参数)");
 
                 w::sl();
                 if(w::button(ICON_MD_SUPERVISED_USER_CIRCLE)) {
                     // todo
                     // os::shell_open(b->open_cmd, "about:profiles");
                 }
-                w::tt("open Firefox Profile Manager in Firefox itself");
+                w::tt("在 Firefox 内打开配置文件管理器");
             }
         } else {
             w::sl();
             if(w::button(ICON_MD_FAVORITE)) {
                 g_settings.default_profile = b->instances[0]->long_id();
             }
-            w::tt("Make this browser the default one");
+            w::tt("将此浏览器设为默认");
 
             w::sl();
             if(w::button(ICON_MD_LAUNCH)) {
                 url_opener::open(b->instances[0], APP_TEST_URL);
             }
-            w::tt("test by opening a link");
+            w::tt("通过打开一个链接来测试");
 
             w::sl();
             if(w::button(ICON_MD_DELETE " delete", w::emphasis::error)) {
@@ -1012,7 +1012,7 @@ namespace bt::ui {
                     }
                 }
             }
-            w::tt("Completely deletes this browser, no questions asked");
+            w::tt("彻底删除此浏览器，不会再次确认");
         }
 
         // --- toolbar end
@@ -1055,11 +1055,11 @@ namespace bt::ui {
                         else if(w::button(ICON_MD_FAVORITE, w::emphasis::primary)) {
                             g_settings.default_profile = bi->long_id();
                         }
-                        w::tt("Make this browser the default one");
+                        w::tt("将此浏览器设为默认");
 
                         // hide/show button rendered as a button due to wrong looks if rendered as a checkbox
                         w::sl();
-                        w::icon_checkbox(ICON_MD_VISIBILITY, bi->is_hidden, true, "Show in profile list and picker");
+                        w::icon_checkbox(ICON_MD_VISIBILITY, bi->is_hidden, true, "在配置文件列表和选择器中显示");
 
                         bool can_move_left = idx != 0;
                         bool can_move_right = idx != b->instances.size() - 1;
@@ -1086,7 +1086,7 @@ namespace bt::ui {
                         if(w::button(ICON_MD_LAUNCH)) {
                             url_opener::open(bi, APP_TEST_URL);
                         }
-                        w::tt("test by opening a link");
+                        w::tt("通过打开一个链接来测试");
 
                         if(b->engine == bt::browser_engine::chromium) {
                             w::sl();
@@ -1115,15 +1115,15 @@ namespace bt::ui {
                         {
                             w::group g;
 
-                            w::input(bi->b->open_cmd, "cmd", true, 0, true);;
-                            w::tt("Location of the executable");
+                            w::input(bi->b->open_cmd, "命令", true, 0, true);;
+                            w::tt("可执行文件所在位置");
 
-                            w::input(bi->launch_arg, "arg", true, 0, true);
-                            w::tt("Discovered arguments (read-only)");
+                            w::input(bi->launch_arg, "参数", true, 0, true);
+                            w::tt("自动发现的启动参数（只读）");
 
                             if(!bi->b->is_msstore()) {
-                                w::input(bi->user_arg, "extra arg");
-                                w::tt("Any extra arguments to pass.\nIf you break it, you fix it ;)");
+                                w::input(bi->user_arg, "额外参数");
+                                w::tt("要额外传递的启动参数。\n如果改坏了，请自行修复 ;)");
                             }
                         }
 
@@ -1145,7 +1145,7 @@ namespace bt::ui {
                 w::group g;
 
                 w::input(b->open_cmd, "exe", false);
-                w::tt("Full path to browser executable. The only way to change this is to re-create the browser. Sorry ;)");
+                w::tt("浏览器可执行文件的完整路径。唯一的修改方式是重新创建该浏览器。抱歉 ;)");
 
                 if(w::input(bi->name, format("name##{}", b->id))) {
                     b->name = bi->name;
@@ -1157,7 +1157,7 @@ It is empty by default and opening url is always passed as an argument.
 If you set this value, it is used as is. Also, 'arg' can contain a
 special keyword - %url% which is replaced by opening url.)");
 
-                w::checkbox("hide user interface", bi->launch_hide_ui);
+                w::checkbox("隐藏用户界面", bi->launch_hide_ui);
                 w::tt(R"(When using terminal commands or utilities,
 terminal window will be hidden.)");
             }
@@ -1196,12 +1196,12 @@ terminal window will be hidden.)");
         }
         if(w::is_hovered()) {
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            w::tt("Click to override the built-in icon\nRight-click to reset to default");
+            w::tt("单击可覆盖内置图标\n右键单击可恢复为默认");
         }
 
         if(w::is_leftclicked()) {
 #if PLATFORM_WINDOWS
-            string icon_path = win32::shell::file_open_dialog("Icon", "*.png;*.ico");
+            string icon_path = win32::shell::file_open_dialog("图标", "*.png;*.ico");
             if(!icon_path.empty()) {
                 path_override = icon_path;
             }
@@ -1214,7 +1214,7 @@ terminal window will be hidden.)");
 
     void config_app::render_rules(std::shared_ptr<browser_instance> bi) {
         //w::label("Rules");
-        w::sep("Rules");
+        w::sep("规则");
 
         if(w::button(ICON_MD_ADD " add", w::emphasis::primary)) {
             bi->add_rule(format("rule {}", bi->rules.size()));
@@ -1286,7 +1286,7 @@ terminal window will be hidden.)");
                 if(bi->b->engine == bt::browser_engine::chromium) {
                     w::sl();
                     w::icon_checkbox(ICON_MD_TAB_UNSELECTED, rule->app_mode);
-                    w::tt("Open in chromeless window");
+                    w::tt("在无边框窗口中打开");
                 }
 
                 // scope (for "URL" rules)
@@ -1318,7 +1318,7 @@ terminal window will be hidden.)");
                                     }
                                 }
                             }
-                            w::tt("Filter process names");
+                            w::tt("筛选进程名");
                             if(w::list("##proc", pop_proc_names_items_filtered, pop_proc_names_selected)) {
                                 rule->value = pop_proc_names_items_filtered[pop_proc_names_selected];
                             }
@@ -1330,7 +1330,7 @@ terminal window will be hidden.)");
                 if(w::button(string{ICON_MD_DELETE} + "##" + to_string(i), w::emphasis::error)) {
                     bi->delete_rule(rule->value);
                 }
-                w::tt("Delete rule");
+                w::tt("删除规则");
             }
         }
     }
@@ -1361,13 +1361,13 @@ terminal window will be hidden.)");
         fresh_browsers = browser::merge(fresh_browsers, g_settings.browsers);
         g_settings.browsers = fresh_browsers;
 
-        string message = format("Discovered {} browser(s).", g_settings.browsers.size());
+        string message = format("发现了 {} 个浏览器。", g_settings.browsers.size());
         w::notify_info(message);
     }
 
     void config_app::add_custom_browser_by_asking() {
 #if PLATFORM_WINDOWS
-        string exe_path = win32::shell::file_open_dialog("Windows Executable", "*.exe");
+        string exe_path = win32::shell::file_open_dialog("Windows 可执行文件", "*.exe");
         if(exe_path.empty()) return;
 
         wstring w_product_name = win32::user::get_file_version_info_string(exe_path, "ProductName");

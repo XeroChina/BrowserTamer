@@ -21,10 +21,10 @@ namespace w = grey::widgets;
 
 namespace bt::ui {
     picker_app::picker_app(const string& url) 
-        : url{url}, title{APP_LONG_NAME " - Pick"},
+        : url{url}, title{APP_LONG_NAME " - 选择浏览器"},
         app{grey::app::make(title, 100, 100)},
         wnd_main{title, &is_open},
-        wnd_settings{"Settings", &is_settings_open} {
+        wnd_settings{"设置", &is_settings_open} {
 
         app->initial_theme_id = g_settings.theme;
 #if PLATFORM_WINDOWS
@@ -127,7 +127,7 @@ namespace bt::ui {
             w::guard gw{wnd_main};
 
             if(choices.empty()) {
-                w::label("no browsers", w::emphasis::error);
+                w::label("没有浏览器", w::emphasis::error);
             } else {
 
                 ImVec2 cur = w::cur_get();
@@ -263,7 +263,7 @@ namespace bt::ui {
         }
 
         w::sl();
-        if(w::button(ICON_MD_SETTINGS, w::emphasis::none, true, false, "show settings")) {
+        if(w::button(ICON_MD_SETTINGS, w::emphasis::none, true, false, "显示设置")) {
             is_settings_open = !is_settings_open;
         }
     }
@@ -331,29 +331,29 @@ namespace bt::ui {
 
     void picker_app::render_settings() {
 
-        w::combo("icon drawing", {
-            "profile on top of browser",
-            "browser on top of profile",
-            "browser only",
-            "profile only"
+        w::combo("图标显示方式", {
+            "配置文件图标叠加在浏览器上",
+            "浏览器图标叠加在配置文件上",
+            "仅显示浏览器",
+            "仅显示配置文件"
         }, (unsigned int&)g_settings.icon_overlay);
 
 #if PLATFORM_WINDOWS
         app->win32_close_on_focus_lost = false; // never close app when settings are open
 #endif
 
-        w::slider(g_settings.picker_icon_size, 5, 256, "icon size");
-        w::slider(g_settings.picker_item_padding, 0, 100, "padding");
-        w::slider(g_settings.picker_inactive_item_alpha, 0.1f, 1.0f, "inactive item alpha");
-        w::checkbox("show key hints (1-9)", g_settings.picker_show_key_hints);
-        if(w::slider(g_settings.picker_border_width, 0, 10, "border width", 1, true)) {
+        w::slider(g_settings.picker_icon_size, 5, 256, "图标大小");
+        w::slider(g_settings.picker_item_padding, 0, 100, "间距");
+        w::slider(g_settings.picker_inactive_item_alpha, 0.1f, 1.0f, "未选中项透明度");
+        w::checkbox("显示按键提示 (1-9)", g_settings.picker_show_key_hints);
+        if(w::slider(g_settings.picker_border_width, 0, 10, "边框宽度", 1, true)) {
             wnd_main.border(g_settings.picker_border_width);
         }
-        w::slider(g_settings.picker_opacity, 50, 255, "window opacity");
-        w::checkbox("show native window chrome", g_settings.picker_show_native_chrome);
-        w::tt("When enabled, the window will have standard OS title bar and borders.\nApplies next time picker opens.");
+        w::slider(g_settings.picker_opacity, 50, 255, "窗口不透明度");
+        w::checkbox("显示系统原生窗口边框", g_settings.picker_show_native_chrome);
+        w::tt("启用后，窗口将使用系统标准标题栏和边框。\n下次打开选择器时生效。");
 
-        if(w::button("reset", w::emphasis::error)) {
+        if(w::button("恢复默认", w::emphasis::error)) {
             g_settings.picker_icon_size = 32;
             g_settings.picker_item_padding = 10;
             g_settings.picker_inactive_item_alpha = 0.4f;
