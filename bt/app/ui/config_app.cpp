@@ -12,6 +12,7 @@
 #include "../discovery.h"
 #include "../pipeline/replacer.h"
 #include "../../globals.h"
+#include "../../paths.h"
 #include "../strings.h"
 #include "extra_widgets.hpp"
 #include "datetime.h"
@@ -95,8 +96,10 @@ namespace bt::ui {
         }
 
 #if PLATFORM_WINDOWS
-        // re-create start menu shortcut in case it's missing
-        win32::shell::create_start_menu_shortcut(APP_LONG_NAME);
+        // re-create start menu shortcut in case it's missing (not in portable mode)
+        if(!bt::paths::is_portable()) {
+            win32::shell::create_start_menu_shortcut(APP_LONG_NAME);
+        }
 #endif
 
         check_health();
@@ -190,7 +193,7 @@ namespace bt::ui {
                 }
 
                 if(w::mi("打开配置目录", true, ICON_MD_FOLDER_OPEN)) {
-                    os::shell_open(grey::common::fss::get_config_dir(APP_SHORT_NAME));
+                    os::shell_open(bt::paths::data_dir().string());
                 }
 
                 w::sep();

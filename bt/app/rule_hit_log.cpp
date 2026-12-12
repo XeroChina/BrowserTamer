@@ -3,6 +3,7 @@
 #include "datetime.h"
 #include "common/fss.h"
 #include "globals.h"
+#include "../paths.h"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -10,11 +11,10 @@ using namespace grey::common;
 
 namespace bt {
 
-    const string HitLogFileName = "hit_log.csv";
     rule_hit_log rule_hit_log::i;
 
     rule_hit_log::rule_hit_log() : 
-        path{grey::common::fss::get_config_file_path(APP_SHORT_NAME, HitLogFileName)},
+        path{bt::paths::hit_log_file().string()},
         stream(path, ofstream::out | ofstream::app | ofstream::ate),
         writer(stream) {
         if(stream.tellp() == 0) {

@@ -1,139 +1,173 @@
 #include "cmdline.h"
+#include <cstdio>
 #include <iostream>
 #include "globals.h"
-#include "str.h"
 
 #if PLATFORM_WINDOWS
 #include <Windows.h>
 #endif
 
 using namespace std;
-using namespace grey::common;
 
-cmdline::cmdline(){
+cmdline::cmdline(bool quiet) : quiet{quiet} {
 #if PLATFORM_WINDOWS
-    // Attach to the parent process's console or create a new one
-    if(!::AttachConsole(ATTACH_PARENT_PROCESS)) {
-        AllocConsole();
+    // When stdout is redirected to a file or pipe, keep it as is. Only attach to a
+    // console if the process does not have a usable standard output handle.
+    HANDLE out = ::GetStdHandle(STD_OUTPUT_HANDLE);
+    if(out == nullptr || out == INVALID_HANDLE_VALUE) {
+        if(::AttachConsole(ATTACH_PARENT_PROCESS) || ::AllocConsole()) {
+            freopen("CONIN$", "r", stdin);
+            freopen("CONOUT$", "w", stdout);
+            freopen("CONOUT$", "w", stderr);
+            cout.clear();
+            cerr.clear();
+        }
+    }
+
+    // Messages are UTF-8, both on a console and in redirected files.
+    out = ::GetStdHandle(STD_OUTPUT_HANDLE);
+    if(out != nullptr && out != INVALID_HANDLE_VALUE) {
+        ::SetConsoleOutputCP(CP_UTF8);
     }
 #endif
-
-    // Redirect standard input, output, and error streams to the console
-    freopen("CONIN$", "r", stdin);
-    freopen("CONOUT$", "w", stdout);
-    freopen("CONOUT$", "w", stderr);
 }
 
-int cmdline::exec(const std::string& command, const std::string& data) {
-    // browser-related queries
-    if(data.starts_with("list|")) return exec_list();
-    if(data.starts_with("get default|")) return exec_get_default();
-    if(data.starts_with("set default ")) return exec_set_default(data);
+void cmdline::info(const std::string& message) {
+    if(!quiet) cout << message << endl;
+}
 
-    wcout << L"Unknown command: " << str::to_wstr(command) << endl;
-    return 1;
+int cmdline::exec(const std::string& command) {
+    // browser-related queries
+    if(command == "list") return exec_list();
+    if(command == "get default") return exec_get_default();
+    if(command.starts_with("set default ")) return exec_set_default(command.substr(12));
+
+    cerr << "Unknown command: " << command << endl;
+    return 2;
 }
 
 int cmdline::exec_list() {
     // list all browsers and profiles
+    if(g_settings.browsers.empty()) {
+        cout << "no browsers configured" << endl;
+        return 1;
+    }
 
-    wcout << L"browsers: " << g_settings.browsers.size() << endl << endl;
+    cout << "browsers: " << g_settings.browsers.size() << endl << endl;
 
     for(const auto& b : g_settings.browsers) {
-        wcout << str::to_wstr(b->id) << endl;
-        wcout << L"  name:             " << str::to_wstr(b->name) << endl;
-        wcout << L"  cmd:              " << str::to_wstr(b->open_cmd) << endl;
-        wcout << L"  autodiscovered:   " << (b->is_autodiscovered ? L"yes" : L"no") << endl;
-        wcout << L"  hidden:           " << (b->is_hidden ? L"yes" : L"no") << endl;
+        cout << b->id << endl;
+        cout << "  name:             " << b->name << endl;
+        cout << "  cmd:              " << b->open_cmd << endl;
+        cout << "  autodiscovered:   " << (b->is_autodiscovered ? "yes" : "no") << endl;
+        cout << "  hidden:           " << (b->is_hidden ? "yes" : "no") << endl;
         if(b->is_autodiscovered || b->engine == bt::browser_engine::chromium || b->engine == bt::browser_engine::gecko) {
-            wcout << L"  features: ";
+            cout << "  features: ";
             if(b->is_autodiscovered) {
-                wcout << L"autodiscovered ";
+                cout << "autodiscovered ";
             }
             if(b->engine == bt::browser_engine::chromium) {
-                wcout << L"chromium ";
+                cout << "chromium ";
             }
             if(b->engine == bt::browser_engine::gecko) {
-                wcout << L"gecko ";
+                cout << "gecko ";
             }
-            wcout << endl;
+            cout << endl;
         }
         if(!b->icon_path.empty()) {
-            wcout << L"  icon:     " << str::to_wstr(b->icon_path) << endl;
+            cout << "  icon:     " << b->icon_path << endl;
         }
 
-        wcout << L"  profiles: " << b->instances.size() << endl;
+        cout << "  profiles: " << b->instances.size() << endl;
         for(const auto& p : b->instances) {
-            wcout << L"    > id:        " << str::to_wstr(p->id) << endl;
-            wcout << L"      name:      " << str::to_wstr(p->name) << endl;
+            cout << "    > id:        " << p->id << endl;
+            cout << "      name:      " << p->name << endl;
             if(!p->launch_arg.empty()) {
-                wcout << L"      args:      " << str::to_wstr(p->launch_arg) << endl;
+                cout << "      args:      " << p->launch_arg << endl;
             }
             if(!p->user_arg.empty()) {
-                wcout << L"      uargs:     " << str::to_wstr(p->user_arg) << endl;
+                cout << "      uargs:     " << p->user_arg << endl;
             }
-            wcout << L"      hidden:    " << (p->is_hidden ? L"yes" : L"no") << endl;
+            cout << "      hidden:    " << (p->is_hidden ? "yes" : "no") << endl;
             if(!p->icon_path.empty()) {
-                wcout << L"      icon:      " << str::to_wstr(p->icon_path) << endl;
+                cout << "      icon:      " << p->icon_path << endl;
             }
             if(!p->user_icon_path.empty()) {
-                wcout << L"      uicon:     " << str::to_wstr(p->user_icon_path) << endl;
+                cout << "      uicon:     " << p->user_icon_path << endl;
             }
-            wcout << L"      incognito: " << (p->is_incognito ? L"yes" : L"no") << endl;
+            cout << "      incognito: " << (p->is_incognito ? "yes" : "no") << endl;
         }
 
-        wcout << endl;
+        cout << endl;
     }
 
     return 0;
 }
 
 int cmdline::exec_get_default() {
+    if(g_settings.browsers.empty()) {
+        cout << "no browsers configured" << endl;
+        return 1;
+    }
 
     auto def = bt::browser::get_default(g_settings.browsers, g_settings.default_profile);
 
-    wcout << str::to_wstr(def->b->id) << L"." << str::to_wstr(def->id) << endl;
+    cout << def->b->id << "." << def->id << endl;
 
     return 0;
 }
 
-int cmdline::exec_set_default(const std::string& data) {
-    // Data is in the following form: "set default <browser_id>.<profile_id>|suffix".
-    // Suffix is optional.
-    // Extract browser_id and profile_id.
+int cmdline::exec_set_default(const std::string& spec) {
+    // Accept both "browser_id:profile_id" (long id) and "browser_id.profile_id".
     string browser_id;
     string profile_id;
 
-    string t = data.substr(12); // skip "set default"
-    size_t pos = t.find('|');
-    if(pos != string::npos) {
-        t = t.substr(0, pos);
-    }
-    size_t dot = t.find('.');
-    if(dot != string::npos) {
-        browser_id = t.substr(0, dot);
-        profile_id = t.substr(dot + 1);
+    string t = spec;
+    size_t sep = t.find(':');
+    if(sep == string::npos) sep = t.find('.');
+    if(sep != string::npos) {
+        browser_id = t.substr(0, sep);
+        profile_id = t.substr(sep + 1);
+    } else {
+        browser_id = t;
     }
 
-    wcout << L"setting default browser to " << str::to_wstr(browser_id) << L"." << str::to_wstr(profile_id) << endl;
+    info("setting default browser to " + browser_id + "." + profile_id);
 
-    // find browser
     for(const auto& b : g_settings.browsers) {
-        if(b->id == browser_id) {
-            wcout << L"found browser: " << str::to_wstr(b->name) << endl;
-            // find profile
+        if(b->id != browser_id) continue;
+
+        info("found browser: " + b->name);
+
+        if(profile_id.empty()) {
+            if(b->instances.empty()) break;
+
+            shared_ptr<bt::browser_instance> target;
             for(const auto& p : b->instances) {
-                if(p->id == profile_id) {
-                    wcout << L"found profile: " << str::to_wstr(p->name) << endl;
-                    g_settings.default_profile = p->long_id();
-                    g_settings.commit();
-                    wcout << L"default profile set and saved." << endl;
-                    return 0;
+                if(p->is_default) {
+                    target = p;
+                    break;
                 }
+            }
+            if(!target) target = b->instances[0];
+
+            g_settings.default_profile = target->long_id();
+            g_settings.commit();
+            info("default profile set and saved.");
+            return 0;
+        }
+
+        for(const auto& p : b->instances) {
+            if(p->id == profile_id) {
+                info("found profile: " + p->name);
+                g_settings.default_profile = p->long_id();
+                g_settings.commit();
+                info("default profile set and saved.");
+                return 0;
             }
         }
     }
 
-    wcout << L"browser or profile not found" << endl;
+    info("browser or profile not found");
     return 1;
 }

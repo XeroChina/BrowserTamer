@@ -21,7 +21,9 @@ enable_testing()
 
 file(GLOB core_src
     "cmdline.cpp"
+    "cli.cpp"
     "config_custom.cpp"
+    "paths.cpp"
     "app/*.cpp"
     "app/ui/*.cpp"
     "app/pipeline/*.cpp"

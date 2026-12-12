@@ -3,12 +3,20 @@
 
 class cmdline {
 public:
-    cmdline();
+    explicit cmdline(bool quiet = false);
 
-    int exec(const std::string& command, const std::string& data);
+    /**
+     * @brief Executes a console command: "list", "get default" or "set default <id[:.]profile>".
+     * @return process exit code
+     */
+    int exec(const std::string& command);
 
 private:
     int exec_list();
     int exec_get_default();
-    int exec_set_default(const std::string& data);
+    int exec_set_default(const std::string& spec);
+
+    void info(const std::string& message);
+
+    bool quiet{false};
 };

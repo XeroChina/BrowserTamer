@@ -1,5 +1,10 @@
-﻿#include <format>
+﻿#include <iostream>
+#include <string>
+#include <vector>
+#include <cstdlib>
 #include "globals.h"
+#include "cli.h"
+#include "paths.h"
 #include "common/str.h"
 #include "process.h"
 #include "app/url_pipeline.h"
@@ -20,13 +25,13 @@
 
 // globals.h
 grey::common::config g_settings{APP_SHORT_NAME, "config.ini"};
-bt::script_site g_script{grey::common::fss::get_config_file_path(APP_SHORT_NAME, "scripts.lua"), true};
+bt::script_site g_script{bt::paths::scripts_file().string(), true};
 bt::url_pipeline g_pipeline{g_settings};
 
 using namespace std;
 using namespace grey::common;
 
-void open(bt::click_payload up, bool force_picker = false) {
+void open(bt::click_payload up, bool force_picker = false, bool no_toast = false) {
     g_pipeline.process(up);
 
     // decision whether to show picker or not
@@ -70,76 +75,20 @@ void open(bt::click_payload up, bool force_picker = false) {
             bt::rule_hit_log::i.write(up, first_match.bi, matches[0].rule.to_line());
         }
 
-        if(g_settings.toast_on_open) {
+        if(g_settings.toast_on_open && !no_toast) {
             bt::ui::toast_app app{up, first_match.bi};
             app.run();
         }
     }
 }
 
-string get_command(const string& data, string& command_data) {
-    // Find the position of the first space character
-    size_t pos = data.find(' ');
-
-    // If no space is found, return the entire string
-    if(pos == std::string::npos) {
-        return "";
-    }
-
-    // Return the substring from the beginning up to the space character
-    command_data = data.substr(pos + 1);
-    return data.substr(0, pos);
-}
-
-void execute(const string& data) {
-
-    // will be set to "true" if "pick" command is detected
-    bool force_picker{false};
-    string clean_data = data; // copy of the data, will be used for further processing
-
-
-    if(data.empty() || data.starts_with(ArgSplitter)) {
-        // if data starts with argsplitter that means command line is empty
-
-        bt::ui::config_app app;
-        app.run();
-
-        return;
-    }
-
-
-    // try to extract command from the data, which is the first word in the data string
-    string command_data;
-    string command = get_command(data, command_data);
-    if(!command.empty()) {
-        if(command == "pick") {
-            // force-invoke the picker
-            force_picker = true;
-            clean_data = command_data;
-        } else if(command == "browser") {
-            cmdline c;
-            c.exec(command, command_data);
-            return;
-        } else if(command == "discover") {
-            vector<shared_ptr<bt::browser>> fresh_browsers = bt::discovery::discover_all_browsers();
-            fresh_browsers = bt::browser::merge(fresh_browsers, g_settings.browsers);
-            g_settings.browsers = fresh_browsers;
-            g_settings.commit();
-            return;
-        }
-    }
-
-
-
-    // if we reached this point, it's a normal operation mode
-    // 0 - url
-    // 1 - HWND
-    auto parts = str::split(clean_data, ArgSplitter, true);
-    bt::click_payload up{parts[0]};
-
-    up.source_window_handle = (HWND)(DWORD)str::to_ulong(parts[1], 16);
-
+/**
+ * @brief Populates the click source fields (window, process) the same way protocol invocations do.
+ */
+static void fill_source_info(bt::click_payload& up) {
 #if PLATFORM_WINDOWS
+    up.source_window_handle = grey::common::win32::window::get_foreground().get_handle();
+
     grey::common::win32::window win{up.source_window_handle};
     up.window_title = win.get_text();
 
@@ -147,76 +96,191 @@ void execute(const string& data) {
     up.process_path = proc.get_module_filename();
     up.process_name = proc.get_name();
     up.process_description = proc.get_description();
+#elif PLATFORM_LINUX
+    process proc;
+    auto parent = proc.get_parent();
+    up.source_window_handle = nullptr;
+    up.process_path = parent.get_module_filename();
+    up.process_name = parent.get_name();
+    up.process_description = parent.get_description();
 #endif
-
-#if _DEBUG
-    if(command == "toast") {
-        up.url = command_data;
-        bt::ui::toast_app app{up, g_settings.browsers[0]->instances[0]};
-        app.run();
-        return;
-    }
-#endif
-
-    open(up, force_picker);   // open-up hahaha
 }
 
 /**
- * @brief Parses incoming arguments and shapes them into universal command format.
- * @param argc 
- * @param argv 
- * @return 
+ * @brief Finds a browser profile by "id:profile" or "id.profile". A bare browser id selects its default profile.
  */
-
-#if PLATFORM_WINDOWS
-string parse_args(int argc, wchar_t* argv[]) {
-    string arg;
-
-    for(int i = 1; i < argc; i++) {
-        string pt = str::to_str(wstring(argv[i]));
-        if(!arg.empty()) arg += " ";
-        arg += pt;
+static shared_ptr<bt::browser_instance> find_profile_by_spec(const string& spec) {
+    vector<string> candidates{spec};
+    if(spec.find(':') == string::npos) {
+        const size_t dot = spec.find('.');
+        if(dot != string::npos) {
+            candidates.push_back(spec.substr(0, dot) + ":" + spec.substr(dot + 1));
+        }
     }
 
-    arg = format("{}{}{:x}",
-      arg,
-      ArgSplitter,
-      (DWORD)(grey::common::win32::window::get_foreground().get_handle()));
+    for(const auto& b : g_settings.browsers) {
+        for(const auto& p : b->instances) {
+            for(const auto& candidate : candidates) {
+                if(p->long_id() == candidate) return p;
+            }
+        }
+    }
 
-    return arg;
+    // Bare browser id: use the browser's default profile, or the first one.
+    for(const auto& b : g_settings.browsers) {
+        if(b->id != spec) continue;
+        for(const auto& p : b->instances) {
+            if(p->is_default) return p;
+        }
+        if(!b->instances.empty()) return b->instances[0];
+    }
+
+    return nullptr;
 }
 
-int wmain(int argc, wchar_t* argv[], wchar_t* envp[]) {
-    string arg = parse_args(argc, argv);
-    execute(arg);
+static void open_url(const string& url, bool force_picker, bool no_toast) {
+    bt::click_payload up{url};
+    fill_source_info(up);
+    open(up, force_picker, no_toast);
+}
+
+static int open_with_profile(const string& spec, const string& url) {
+    if(g_settings.browsers.empty()) {
+        cmdline console;
+        cerr << "没有可用的浏览器配置。" << endl;
+        return 3;
+    }
+
+    auto bi = find_profile_by_spec(spec);
+    if(!bi) {
+        cmdline console;
+        cerr << "找不到浏览器/配置: " << spec << endl;
+        return 3;
+    }
+
+    bt::click_payload up{url};
+    fill_source_info(up);
+    g_pipeline.process(up);
+    bt::url_opener::open(bi, up);
     return 0;
+}
+
+static int run_action(const bt::cli::options& o) {
+
+    // "bt.exe --portable" switches to portable mode and restarts so that the
+    // global config objects are created against the new location.
+    if(o.portable && !bt::paths::is_portable() &&
+       o.act != bt::cli::action::help &&
+       o.act != bt::cli::action::version &&
+       o.act != bt::cli::action::invalid) {
+
+        if(!bt::paths::create_portable_marker()) {
+            cmdline console;
+            cerr << "无法创建便携标记文件: "
+                 << bt::paths::portable_marker().string() << endl;
+            return 1;
+        }
+
+        const bool wait_for_exit =
+            o.act == bt::cli::action::list ||
+            o.act == bt::cli::action::get_default ||
+            o.act == bt::cli::action::set_default;
+
+        const int restart_result = bt::paths::restart_process(wait_for_exit);
+        if(restart_result < 0) {
+            cmdline console;
+            cerr << "便携模式已启用，但自动重启失败，请手动重新运行。" << endl;
+            return 1;
+        }
+
+        // The child has already done the work, so mirror its exit code.
+        std::_Exit(restart_result);
+    }
+
+    switch(o.act) {
+        case bt::cli::action::help: {
+            cmdline console;
+            cout << bt::cli::usage();
+            return 0;
+        }
+
+        case bt::cli::action::version: {
+            cmdline console;
+            cout << APP_LONG_NAME << " " << APP_VERSION << endl;
+            return 0;
+        }
+
+        case bt::cli::action::invalid: {
+            cmdline console;
+            cerr << o.error << endl << endl;
+            cout << bt::cli::usage();
+            return 2;
+        }
+
+        case bt::cli::action::config: {
+            bt::ui::config_app app;
+            app.run();
+            return 0;
+        }
+
+        case bt::cli::action::list: {
+            cmdline console{o.quiet};
+            return console.exec("list");
+        }
+
+        case bt::cli::action::get_default: {
+            cmdline console{o.quiet};
+            return console.exec("get default");
+        }
+
+        case bt::cli::action::set_default: {
+            cmdline console{o.quiet};
+            return console.exec("set default " + o.browser);
+        }
+
+        case bt::cli::action::discover: {
+            vector<shared_ptr<bt::browser>> fresh_browsers = bt::discovery::discover_all_browsers();
+            fresh_browsers = bt::browser::merge(fresh_browsers, g_settings.browsers);
+            g_settings.browsers = fresh_browsers;
+            g_settings.commit();
+            return 0;
+        }
+
+        case bt::cli::action::browser:
+            return open_with_profile(o.browser, o.url);
+
+        case bt::cli::action::pick:
+            open_url(o.url, true, o.no_toast);
+            return 0;
+
+        case bt::cli::action::open:
+            open_url(o.url, false, o.no_toast);
+            return 0;
+    }
+
+    return 2;
+}
+
+#if PLATFORM_WINDOWS
+
+int wmain(int argc, wchar_t* argv[], wchar_t* envp[]) {
+    vector<string> args;
+    for(int i = 1; i < argc; i++) {
+        args.push_back(str::to_str(wstring(argv[i])));
+    }
+
+    return run_action(bt::cli::parse(args));
 }
 
 #else
 
-string parse_args(int argc, char* argv[]) {
-    string arg;
-
+int main(int argc, char* argv[]) {
+    vector<string> args;
     for(int i = 1; i < argc; i++) {
-        string pt{argv[i]};
-        if(!arg.empty()) arg += " ";
-        arg += pt;
+        args.push_back(string(argv[i]));
     }
 
-    arg = format("{}{}{:x}",
-      arg,
-      ArgSplitter,
-      123);
-
-    return arg;
-}
-
-int main(int argc, char* argv[]) {
-    string arg = parse_args(argc, argv);
-
-    execute(arg);
-
-    return 0;
+    return run_action(bt::cli::parse(args));
 }
 
 #endif

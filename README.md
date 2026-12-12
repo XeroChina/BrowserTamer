@@ -17,8 +17,23 @@ Browser Tamer 是一个 Windows 上的"浏览器调度器"：把它设为系统�
 - 加载微软雅黑并合并 CJK 字形，修复中文显示为方块 / 问号的问题（普通字体与等宽字体均已处理）
 - 修复 `grey` 子模块在 Windows 下 `unistd.h` 无条件包含导致的编译失败
 - 构建流程（GitHub Actions）针对本 fork 做了调整：关闭 push 自动构建，改为手动触发；发布相关配置改用仓库自带 token
+- 新增完整的命令行参数（`--help` / `--version` / `--pick` / `--browser` / `--list` / `--get-default` / `--set-default` / `--discover` / `--portable` / `--no-toast` / `--quiet`），并兼容旧的单词命令
+- 新增便携模式：在 exe 同目录放置 `.portable`（或执行 `bt.exe --portable`），配置、脚本、日志全部跟随 exe
 
 > 说明：这些改动仅为满足个人使用，**未经过全面测试**，不保证适用于所有环境。已知仍有未根治的问题（例如批量隐藏浏览器时的保存行为），个人使用规则功能已足够，故暂未处理。
+
+## 命令行与便携模式
+
+详见 [docs/cli-and-portable.md](docs/cli-and-portable.md)。快速示例：
+
+```powershell
+bt.exe --list                 # 列出浏览器和配置
+bt.exe --get-default          # 显示默认浏览器
+bt.exe --set-default chrome:Default
+bt.exe --pick https://example.com
+bt.exe --browser chrome:Default https://example.com
+bt.exe --portable             # 启用便携模式（数据跟随 exe）
+```
 
 ## 请支持原作者
 
