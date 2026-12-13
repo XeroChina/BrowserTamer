@@ -106,6 +106,17 @@ TEST(CliParse, LegacyDiscover) {
     EXPECT_TRUE(o.act == action::discover);
 }
 
+TEST(CliParse, RegisterSwitch) {
+    auto o = p({"--register"});
+    EXPECT_TRUE(o.act == action::reg);
+    EXPECT_TRUE(o.url.empty());
+}
+
+TEST(CliParse, RegisterRejectsPositionalArguments) {
+    auto o = p({"--register", "https://example.com"});
+    EXPECT_TRUE(o.act == action::invalid);
+}
+
 TEST(CliParse, ListAndGetDefaultSwitches) {
     EXPECT_TRUE(p({"--list"}).act == action::list);
     EXPECT_TRUE(p({"--get-default"}).act == action::get_default);

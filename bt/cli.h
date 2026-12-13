@@ -16,6 +16,7 @@ namespace bt::cli {
         get_default,    // print the default browser/profile
         set_default,    // set the default browser/profile
         discover,       // rediscover browsers
+        reg,            // register as the system browser (HKCU, no UI)
         help,
         version,
         invalid

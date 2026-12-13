@@ -17,6 +17,7 @@ bt.exe [选项] [url]
 | `-p`, `--pick` | 强制弹出浏览器选择器 |
 | `-b`, `--browser <id[:.]profile>` | 用指定浏览器/配置打开 |
 | `-c`, `--config` | 打开配置界面（无参数时也是这个行为） |
+| `--register` | 静默注册为系统浏览器（只写 HKCU 注册表，不弹窗） |
 | `--list` | 列出浏览器和配置 |
 | `--get-default` | 显示默认浏览器 |
 | `--set-default <id[:.]profile>` | 设置默认浏览器 |
@@ -58,6 +59,14 @@ bt.exe browser get default
 bt.exe browser set default <id>.<profile>
 bt.exe discover
 ```
+
+### 注册为系统浏览器
+
+`bt.exe --register` 会把 Browser Tamer 写入当前用户注册表（`HKCU\Software\Clients\StartMenuInternet\` 与 `HKCU\Software\RegisteredApplications\`），
+让它出现在 Windows 的「默认应用」候选列表里。整个过程不显示任何窗口；如果进程没有可用的控制台（例如由计划任务或脚本启动），也不会弹出控制台窗口。
+
+需要注意：**Windows 不允许程序静默抢占 http/https 的默认处理程序**。执行 `--register` 只是让 BT 具备候选资格，
+最后一步仍需在「设置 → 应用 → 默认应用」里把它选为默认浏览器。命令返回 0 表示注册成功，1 表示失败。
 
 ### 退出码
 

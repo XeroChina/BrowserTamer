@@ -9,12 +9,12 @@
 
 using namespace std;
 
-cmdline::cmdline(bool quiet) : quiet{quiet} {
+cmdline::cmdline(bool quiet, bool attach) : quiet{quiet} {
 #if PLATFORM_WINDOWS
     // When stdout is redirected to a file or pipe, keep it as is. Only attach to a
     // console if the process does not have a usable standard output handle.
     HANDLE out = ::GetStdHandle(STD_OUTPUT_HANDLE);
-    if(out == nullptr || out == INVALID_HANDLE_VALUE) {
+    if(attach && (out == nullptr || out == INVALID_HANDLE_VALUE)) {
         if(::AttachConsole(ATTACH_PARENT_PROCESS) || ::AllocConsole()) {
             freopen("CONIN$", "r", stdin);
             freopen("CONOUT$", "w", stdout);

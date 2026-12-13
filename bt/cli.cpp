@@ -64,6 +64,7 @@ namespace bt::cli {
                 if(name == "-c" || name == "--config") { set_action(o, action::config); continue; }
                 if(name == "-p" || name == "--pick") { set_action(o, action::pick); continue; }
                 if(name == "-d" || name == "--discover") { set_action(o, action::discover); continue; }
+                if(name == "--register") { set_action(o, action::reg); continue; }
                 if(name == "--list") { set_action(o, action::list); continue; }
                 if(name == "--get-default") { set_action(o, action::get_default); continue; }
                 if(name == "--no-toast") { o.no_toast = true; continue; }
@@ -157,7 +158,8 @@ namespace bt::cli {
         } else if(o.act == action::set_default) {
             if(o.browser.empty()) fail(o, "--set-default 需要 <id[:.]profile> 参数");
         } else if(o.act == action::config || o.act == action::list ||
-                  o.act == action::get_default || o.act == action::discover) {
+                  o.act == action::get_default || o.act == action::discover ||
+                  o.act == action::reg) {
             if(!o.url.empty()) fail(o, "该操作不接受额外的位置参数: " + o.url);
         }
 
@@ -178,6 +180,7 @@ namespace bt::cli {
   -p, --pick                     强制弹出浏览器选择器
   -b, --browser <id[:.]profile>  使用指定浏览器/配置打开
   -c, --config                   打开配置界面
+      --register                 注册为系统浏览器（静默，仅写注册表）
       --list                     列出浏览器和配置
       --get-default              显示默认浏览器
       --set-default <id[:.]profile>  设置默认浏览器

@@ -3,7 +3,11 @@
 
 class cmdline {
 public:
-    explicit cmdline(bool quiet = false);
+    /**
+     * @param quiet suppress progress messages
+     * @param attach when false, never create/attach a console (used by background commands)
+     */
+    explicit cmdline(bool quiet = false, bool attach = true);
 
     /**
      * @brief Executes a console command: "list", "get default" or "set default <id[:.]profile>".

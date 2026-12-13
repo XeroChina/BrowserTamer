@@ -63,9 +63,12 @@ namespace bt {
 
         static void register_browser();
 
-    private:
-
+        /**
+         * @brief Whether the given name is currently registered as a StartMenuInternet client with this exe path.
+         */
         static bool is_installed_as_browser(const std::string& name, std::string& error_message);
+
+    private:
 
         static void uninstall_as_browser(
             const std::string& proto_name,

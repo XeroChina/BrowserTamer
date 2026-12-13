@@ -12,6 +12,7 @@
 #include "app/url_opener.h"
 #include "cmdline.h"
 #include "app/discovery.h"
+#include "app/setup.h"
 
 #if PLATFORM_WINDOWS
 #include "win32/os.h"
@@ -244,6 +245,31 @@ static int run_action(const bt::cli::options& o) {
             g_settings.browsers = fresh_browsers;
             g_settings.commit();
             return 0;
+        }
+
+        case bt::cli::action::reg: {
+#if PLATFORM_WINDOWS
+            // Silent: only writes HKCU registry values, never shows a window.
+            bt::setup::register_as_browser_and_custom_protocol();
+
+            string error_message;
+            const bool installed = bt::setup::is_installed_as_browser(APP_LONG_NAME, error_message);
+
+            // Do not create a console here: background registration should stay silent.
+            cmdline console{o.quiet, false};
+            if(installed) {
+                cout << "已注册为系统浏览器: " << APP_LONG_NAME << endl;
+                cout << "请在 Windows 设置的“默认应用”中将其选为默认浏览器。" << endl;
+                return 0;
+            }
+
+            cerr << "注册失败: " << error_message << endl;
+            return 1;
+#else
+            cmdline console{o.quiet, false};
+            cerr << "注册为系统浏览器仅在 Windows 上可用。" << endl;
+            return 1;
+#endif
         }
 
         case bt::cli::action::browser:

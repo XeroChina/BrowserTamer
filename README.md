@@ -33,6 +33,7 @@ bt.exe --set-default chrome:Default
 bt.exe --pick https://example.com
 bt.exe --browser chrome:Default https://example.com
 bt.exe --portable             # 启用便携模式（数据跟随 exe）
+bt.exe --register             # 静默注册为系统浏览器（需在设置里最终确认）
 ```
 
 ## 请支持原作者
